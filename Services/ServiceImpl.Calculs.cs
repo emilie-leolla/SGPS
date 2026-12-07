@@ -108,13 +108,18 @@ namespace SGPS.Services
             }
         }
 
-        // ---------- À FAIRE DANS LES BRANCHES SUIVANTES ----------
-        public List<(Enseignant Enseignant, double Moyenne)> ObtenirEnseignantsAPrimer()
+        // ---------- ÉLÈVES BOURSIERS (feat/boursiers) ----------
+        public List<(Eleve Eleve, double Moyenne)> ObtenirElevesBoursiers()
         {
-            throw new NotImplementedException();
+            return ElevesAvecNotes()
+                   .Select(e => (Eleve: e, Moyenne: MoyenneEleve(e.Id)))
+                   .Where(x => x.Moyenne >= SeuilBourse)
+                   .OrderByDescending(x => x.Moyenne)
+                   .ToList();
         }
 
-        public List<(Eleve Eleve, double Moyenne)> ObtenirElevesBoursiers()
+        // ---------- À FAIRE DANS LA BRANCHE SUIVANTE ----------
+        public List<(Enseignant Enseignant, double Moyenne)> ObtenirEnseignantsAPrimer()
         {
             throw new NotImplementedException();
         }
