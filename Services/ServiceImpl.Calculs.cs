@@ -47,12 +47,68 @@ namespace SGPS.Services
             return reussis * 100.0 / avecNotes.Count;
         }
 
-        // ---------- À FAIRE DANS LES BRANCHES SUIVANTES ----------
+        // ---------- MOYENNES ET STATISTIQUES (feat/statistiques) ----------
         public double CalculerMoyennes(TypeMoyenne type, string? cible = null)
         {
-            throw new NotImplementedException();
+            switch (type)
+            {
+                case TypeMoyenne.Etablissement:
+                {
+                    // Moyenne des moyennes de tous les élèves qui ont des notes
+                    List<Eleve> avecNotes = ElevesAvecNotes();
+                    if (avecNotes.Count == 0)
+                        throw new ElementIntrouvableException("Aucune note dans l'établissement.");
+                    return avecNotes.Average(e => MoyenneEleve(e.Id));
+                }
+                case TypeMoyenne.Classe:
+                {
+                    VerifierCritere(cible);
+                    string classe = cible!;
+                    List<Eleve> eleves = ElevesAvecNotes().Where(e => Egal(e.Classe, classe)).ToList();
+                    if (eleves.Count == 0)
+                        throw new ElementIntrouvableException($"Aucune note pour la classe « {classe} ».");
+                    return eleves.Average(e => MoyenneEleve(e.Id));
+                }
+                case TypeMoyenne.Eleve:
+                {
+                    VerifierCritere(cible);
+                    string t = cible!;
+                    // Matricule exact d'abord, sinon un nom qui ne correspond qu'à un seul élève
+                    List<Eleve> trouves = _eleves.Rechercher(e => Egal(e.Matricule, t));
+                    if (trouves.Count == 0)
+                        trouves = _eleves.Rechercher(e => Contient(e.Nom, t) || Contient(e.Prenom, t));
+                    if (trouves.Count == 0)
+                        throw new ElementIntrouvableException($"Aucun élève ne correspond à « {t} ».");
+                    if (trouves.Count > 1)
+                        throw new DonneeInvalideException($"Plusieurs élèves correspondent à « {t} » : utilisez le matricule.");
+                    return MoyenneEleve(trouves[0].Id);
+                }
+                case TypeMoyenne.Matiere:
+                {
+                    VerifierCritere(cible);
+                    string t = cible!;
+                    Matiere matiere = _matieres.Rechercher(m => Egal(m.Nom, t)).FirstOrDefault()
+                                      ?? throw new ElementIntrouvableException($"Aucune matière ne s'appelle « {t} ».");
+                    List<Note> notes = _notes.Rechercher(n => n.MatiereId == matiere.Id);
+                    if (notes.Count == 0)
+                        throw new ElementIntrouvableException($"Aucune note en {matiere.Nom}.");
+                    return notes.Average(n => n.Valeur);
+                }
+                case TypeMoyenne.AgeParClasse:
+                {
+                    VerifierCritere(cible);
+                    string classe = cible!;
+                    List<Eleve> eleves = _eleves.Rechercher(e => Egal(e.Classe, classe));
+                    if (eleves.Count == 0)
+                        throw new ElementIntrouvableException($"Aucun élève dans la classe « {classe} ».");
+                    return eleves.Average(e => (double)e.Age);
+                }
+                default:
+                    throw new DonneeInvalideException("Type de moyenne inconnu.");
+            }
         }
 
+        // ---------- À FAIRE DANS LES BRANCHES SUIVANTES ----------
         public List<(Enseignant Enseignant, double Moyenne)> ObtenirEnseignantsAPrimer()
         {
             throw new NotImplementedException();
