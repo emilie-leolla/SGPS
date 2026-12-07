@@ -36,12 +36,18 @@ namespace SGPS.Services
             return _eleves.Rechercher(e => _notes.Rechercher(n => n.EleveId == e.Id).Count > 0);
         }
 
-        // ---------- À FAIRE DANS LES BRANCHES SUIVANTES ----------
+        // ---------- TAUX DE RÉUSSITE (feat/taux-reussite) ----------
         public double CalculerTauxReussite()
         {
-            throw new NotImplementedException();
+            List<Eleve> avecNotes = ElevesAvecNotes();
+            if (avecNotes.Count == 0)
+                throw new ElementIntrouvableException("Aucun élève n'a de note : impossible de calculer le taux de réussite.");
+
+            int reussis = avecNotes.Count(e => MoyenneEleve(e.Id) >= SeuilReussite);
+            return reussis * 100.0 / avecNotes.Count;
         }
 
+        // ---------- À FAIRE DANS LES BRANCHES SUIVANTES ----------
         public double CalculerMoyennes(TypeMoyenne type, string? cible = null)
         {
             throw new NotImplementedException();
