@@ -3,7 +3,7 @@ using SGPS.Models;
 
 namespace SGPS.Services
 {
-    // Partie « calculs » du Service
+    // Partie « calculs » du Service : moyennes, taux de réussite, boursiers, primes
     public partial class ServiceImpl
     {
         // ---------- MOYENNE D'UN ÉLÈVE (feat/moyenne-eleve) ----------
@@ -118,10 +118,28 @@ namespace SGPS.Services
                    .ToList();
         }
 
-        // ---------- À FAIRE DANS LA BRANCHE SUIVANTE ----------
+        // ---------- ENSEIGNANTS À PRIMER (feat/enseignants-primes) ----------
         public List<(Enseignant Enseignant, double Moyenne)> ObtenirEnseignantsAPrimer()
         {
-            throw new NotImplementedException();
+            var resultat = new List<(Enseignant Enseignant, double Moyenne)>();
+
+            foreach (Enseignant ens in _enseignants.ObtenirTous())
+            {
+                // Toutes les notes obtenues dans les matières de cet enseignant
+                List<int> idsMatieres = _matieres.Rechercher(m => m.EnseignantId == ens.Id)
+                                                 .Select(m => m.Id)
+                                                 .ToList();
+                List<Note> notes = _notes.Rechercher(n => idsMatieres.Contains(n.MatiereId));
+
+                if (notes.Count == 0)
+                    continue; // sans note : n'apparaît pas
+
+                double moyenne = notes.Average(n => n.Valeur);
+                if (moyenne >= SeuilPrime)
+                    resultat.Add((ens, moyenne));
+            }
+
+            return resultat.OrderByDescending(x => x.Moyenne).ToList();
         }
     }
 }
